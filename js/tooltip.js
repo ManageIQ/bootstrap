@@ -99,7 +99,7 @@
   }
 
   function sanitizeHtml(unsafeHtml, whiteList, sanitizeFn) {
-    let doc = null
+    var doc = null
     if (unsafeHtml.length === 0) {
       return unsafeHtml
     }
@@ -109,17 +109,17 @@
     }
 
     try {
-        doc = new DOMParser().parseFromString(unsafeHtml, 'text/html');
+      doc = new DOMParser().parseFromString(unsafeHtml, 'text/html')
     } catch (_) {}
     if (!doc || !doc.documentElement) {
       // IE 8 and below don't support createHTMLDocument
-      if (!document.implementation || !(document.implementation instanceof DOMImplementation) || document.implementation.createHTMLDocument === undefined) {
-        throw new Error('Could not sanitize CVE-2025-1647');
+      if (!document.implementation || !(document.implementation instanceof window.DOMImplementation) || document.implementation.createHTMLDocument === undefined) {
+        throw new Error('Could not sanitize CVE-2025-1647')
       }
       doc = document.implementation.createHTMLDocument('sanitization')
       doc.body.innerHTML = unsafeHtml
     }
-    const body = doc.body || doc.documentElement;
+    var body = doc.body || doc.documentElement
 
     var whitelistKeys = $.map(whiteList, function (el, i) { return i })
     var elements = $(body).find('*')
