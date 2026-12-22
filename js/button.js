@@ -25,6 +25,15 @@
     loadingText: 'loading...'
   }
 
+  Button.prototype.sanitize = function (unsafeText) {
+    return String(unsafeText)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
+  }
+
   Button.prototype.setState = function (state) {
     var d    = 'disabled'
     var $el  = this.$element
@@ -33,11 +42,20 @@
 
     state += 'Text'
 
-    if (data.resetText == null) $el.data('resetText', $el[val]())
+    if (data.originalContent == null) $el.data('originalContent', $el[val]())
 
     // push to event loop to allow forms to submit
     setTimeout($.proxy(function () {
-      $el[val](data[state] == null ? this.options[state] : data[state])
+      var text = data[state]
+
+      if (text != null) {
+        // data-*-text values are untrusted. Only HTML output needs escaping.
+        if (val == 'html') text = this.sanitize(text)
+      } else {
+        text = state == 'resetText' ? data.originalContent : this.options[state]
+      }
+
+      $el[val](text)
 
       if (state == 'loadingText') {
         this.isLoading = true

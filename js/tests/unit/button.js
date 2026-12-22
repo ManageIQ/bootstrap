@@ -165,4 +165,45 @@ $(function () {
     assert.ok($btn2.find('input').prop('checked'), 'btn2 is checked')
   })
 
+  QUnit.test('should escape HTML in data-loading-text', function (assert) {
+    assert.expect(2)
+    var done = assert.async()
+    var $btn = $('<button class="btn" data-loading-text="<img src=x onerror=window.__bsXss=1>">mdo</button>').appendTo('#qunit-fixture')
+
+    $btn.bootstrapButton('loading')
+    setTimeout(function () {
+      assert.strictEqual($btn.find('img').length, 0, 'no element was created')
+      assert.strictEqual($btn.text(), '<img src=x onerror=window.__bsXss=1>', 'text is shown as plain text')
+      done()
+    }, 0)
+  })
+
+  QUnit.test('should restore the original markup on reset', function (assert) {
+    assert.expect(2)
+    var done = assert.async()
+    var $btn = $('<button class="btn"><i class="icon"></i> Save &amp; Close</button>').appendTo('#qunit-fixture')
+
+    $btn.bootstrapButton('loading')
+    setTimeout(function () {
+      $btn.bootstrapButton('reset')
+      setTimeout(function () {
+        assert.strictEqual($btn.find('i.icon').length, 1, 'icon element is back')
+        assert.strictEqual($btn.text().trim(), 'Save & Close', 'text is not escaped twice')
+        done()
+      }, 0)
+    }, 0)
+  })
+
+  QUnit.test('should not escape data-loading-text for input elements', function (assert) {
+    assert.expect(1)
+    var done = assert.async()
+    var $btn = $('<input type="button" class="btn" data-loading-text="Tom &amp; Jerry" value="mdo">').appendTo('#qunit-fixture')
+
+    $btn.bootstrapButton('loading')
+    setTimeout(function () {
+      assert.strictEqual($btn.val(), 'Tom & Jerry', 'value is plain text')
+      done()
+    }, 0)
+  })
+
 })

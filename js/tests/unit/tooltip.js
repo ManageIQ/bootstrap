@@ -1706,4 +1706,51 @@ $(function () {
 
     assert.strictEqual(tooltip.options.sanitize, true)
   })
+
+  QUnit.test('should remove XSS payloads from the title', function (assert) {
+    var payloads = [
+      '<img src=x onerror=window.__bsXss=1>',
+      '<script>window.__bsXss=1</script>',
+      '<a href="javascript:window.__bsXss=1">x</a>',
+      '<svg><script>window.__bsXss=1</script></svg>',
+      '<math><mtext><table><mglyph><style><img src=x onerror=window.__bsXss=1>',
+      '<div onmouseover="window.__bsXss=1">x</div>',
+      '<iframe srcdoc="<script>parent.__bsXss=1</script>"></iframe>'
+    ]
+    var unsafe = /onerror|onmouseover|javascript:|<script|<iframe|<style/i
+
+    assert.expect(payloads.length * 2)
+
+    for (var i = 0; i < payloads.length; i++) {
+      var $trigger = $('<a href="#" data-html="true">t</a>')
+        .attr('title', payloads[i])
+        .appendTo('#qunit-fixture')
+        .bootstrapTooltip({ trigger: 'manual' })
+
+      $trigger.bootstrapTooltip('show')
+
+      assert.ok(!unsafe.test($('.tooltip').html()), 'unsafe markup was removed: ' + payloads[i])
+      assert.strictEqual(window.__bsXss, undefined, 'script did not run')
+
+      $trigger.bootstrapTooltip('destroy')
+    }
+  })
+
+  QUnit.test('should sanitize when document.implementation is clobbered', function (assert) {
+    assert.expect(2)
+
+    var $clobber = $('<img name="implementation">').appendTo(document.body)
+    var $trigger = $('<a href="#" data-html="true">t</a>')
+      .attr('title', '<img src=x onerror=window.__bsXss=1>')
+      .appendTo('#qunit-fixture')
+      .bootstrapTooltip({ trigger: 'manual' })
+
+    $trigger.bootstrapTooltip('show')
+
+    assert.ok(!/onerror/i.test($('.tooltip').html()), 'onerror was removed')
+    assert.strictEqual(window.__bsXss, undefined, 'script did not run')
+
+    $trigger.bootstrapTooltip('destroy')
+    $clobber.remove()
+  })
 })
